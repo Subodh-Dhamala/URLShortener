@@ -106,7 +106,7 @@ export default function DashboardPage() {
                 <td className="p-3">
                   {link.expiresAt
                     ? new Date(link.expiresAt).toLocaleString()
-                    : "None"}
+                    : "-"}
                 </td>
               </tr>
             ))}
