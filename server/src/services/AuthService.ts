@@ -99,9 +99,13 @@ export class AuthService {
 
     );
 
+    //refresh token rotation
+    const newRefreshToken =  await this.generateRefreshToken(existing.user);
+    await this.tokenRepo.delete({token:refreshToken});
+
     return {
       accessToken:token,
-      refreshToken:existing.token
+      refreshToken:newRefreshToken
     }
 
   };
@@ -110,9 +114,9 @@ export class AuthService {
   async logout(refreshToken: string): Promise<void>{
     const result = await this.tokenRepo.delete({token:refreshToken});
 
-    if(result.affected === 0){
-      throw new Error("Token not found!");
-    }
+    // if(result.affected === 0){
+    //   throw new Error("Token not found!");
+    // }
 
   }
 
