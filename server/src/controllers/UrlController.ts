@@ -31,7 +31,7 @@ interface StatsResponse {
   originalUrl: string;
   clicks: number;
   createdAt: Date;
-  expiresAt:Date | null;
+  expiresAt: Date | null;
 }
 
 const urlService = new UrlService();
@@ -53,7 +53,7 @@ export class UrlController extends Controller {
 
       console.log("user from request:", user);
       console.log("userId:", userId);
-      console.log('user name: ',username)
+      console.log("user name: ", username);
 
       const { shortCode } = await urlService.shorten(
         body.originalUrl,
@@ -72,24 +72,24 @@ export class UrlController extends Controller {
     }
   }
 
-@Get("{shortCode}")
-async redirect(
-  @Path() shortCode: string,
-  @Res() notFoundResponse: TsoaResponse<404, { error: string }>,
-  @Res() expiredResponse: TsoaResponse<410, { error: string }>
-): Promise<void> {
-  try {
-    const originalUrl = await urlService.resolve(shortCode);
-    this.setHeader("Location", originalUrl);
-    this.setStatus(302);
-  } catch (err: any) {
-    if (err.message === 'Link expired') {
-      return expiredResponse(410, { error: 'Link has expired' });
+  @Get("{shortCode}")
+  async redirect(@Path() shortCode: string): Promise<void> {
+    try {
+      const originalUrl = await urlService.resolve(shortCode);
+
+      this.setHeader("Location", originalUrl);
+      this.setStatus(302);
+    } catch (err: any) {
+      if (err.message === "Link has expired") {
+        this.setHeader("Location", `${process.env.FRONTEND_URL}/expired`);
+        this.setStatus(302);
+        return;
+      }
+
+      this.setHeader("Location", `${process.env.FRONTEND_URL}/not-found`);
+      this.setStatus(302);
     }
-    return notFoundResponse(404, { error: "Link not found" });
   }
-}
-  
 
   @Get("{shortCode}/stats")
   async stats(
@@ -103,7 +103,7 @@ async redirect(
         originalUrl: url.originalUrl,
         clicks: url.clicks,
         createdAt: url.createdAt,
-        expiresAt:url.expiresAt
+        expiresAt: url.expiresAt,
       };
     } catch {
       return notFoundResponse(404, { error: "Link not found" });
@@ -125,7 +125,7 @@ async redirect(
         originalUrl: url.originalUrl,
         clicks: url.clicks,
         createdAt: url.createdAt,
-        expiresAt:url.expiresAt,
+        expiresAt: url.expiresAt,
       }));
     } catch {
       return errorResponse(401, { error: "Unauthorized" });
