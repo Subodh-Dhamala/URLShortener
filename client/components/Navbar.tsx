@@ -1,18 +1,19 @@
 "use client";
-import toast from "react-hot-toast";
 
+import toast from "react-hot-toast";
 import Link from "next/link";
 import { useAuth } from "@/context/AuthContext";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 import LogoutModal from "./LogoutModal";
+import NavbarSkeleton from "./NavbarSkeleton";
 
 export default function Navbar() {
   const [open, setOpen] = useState(false);
   const [showLogoutModal, setShowLogoutModal] = useState(false);
 
-  const { isLoggedIn, username, logout } = useAuth();
+  const { isLoggedIn, username, logout, isAuthLoading } = useAuth();
   const router = useRouter();
 
   const handleLogout = () => {
@@ -29,23 +30,25 @@ export default function Navbar() {
             SanoLink
           </Link>
 
-          {isLoggedIn ? (
-            <div className="relative cursor-pointer">
+          {isAuthLoading ? (
+            <NavbarSkeleton />
+          ) : isLoggedIn ? (
+            <div className="relative">
               <button
                 onClick={() => setOpen(!open)}
                 className="flex cursor-pointer items-center gap-2 rounded-full px-3 py-2 transition hover:bg-gray-100"
               >
-                <div className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full bg-blue-600 font-semibold text-white">
+                <div className="flex h-9 w-9 items-center justify-center rounded-full bg-blue-600 font-semibold text-white">
                   {username?.charAt(0).toUpperCase()}
                 </div>
 
-                <span className="hidden cursor-pointer font-medium text-gray-700 sm:block">
+                <span className="hidden font-medium text-gray-700 sm:block">
                   {username}
                 </span>
               </button>
 
               {open && (
-                <div className="absolute right-0 mt-2 w-44 cursor-pointer overflow-hidden rounded-lg border border-gray-200 bg-white shadow-lg">
+                <div className="absolute right-0 mt-2 w-44 overflow-hidden rounded-lg border border-gray-200 bg-white shadow-lg">
                   <Link
                     href="/dashboard"
                     onClick={() => setOpen(false)}
