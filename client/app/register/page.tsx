@@ -54,20 +54,6 @@ export default function RegisterPage() {
         >
           <div>
             <input
-              type="email"
-              placeholder="Enter your email"
-              {...register("email")}
-              className="w-full rounded-lg border border-gray-300 p-4 focus:outline-blue-600"
-            />
-            {errors.email && (
-              <p className="mt-1 text-sm text-red-500">
-                {errors.email.message}
-              </p>
-            )}
-          </div>
-
-          <div>
-            <input
               type="text"
               placeholder="Enter your username"
               {...register("username")}
@@ -76,6 +62,20 @@ export default function RegisterPage() {
             {errors.username && (
               <p className="mt-1 text-sm text-red-500">
                 {errors.username.message}
+              </p>
+            )}
+          </div>
+
+                    <div>
+            <input
+              type="email"
+              placeholder="Enter your email"
+              {...register("email")}
+              className="w-full rounded-lg border border-gray-300 p-4 focus:outline-blue-600"
+            />
+            {errors.email && (
+              <p className="mt-1 text-sm text-red-500">
+                {errors.email.message}
               </p>
             )}
           </div>
