@@ -1,4 +1,5 @@
 "use client";
+import toast from "react-hot-toast";
 
 import { useState } from "react";
 import { useAuth } from "@/context/AuthContext";
@@ -21,11 +22,12 @@ export default function LoginPage() {
     setIsLoading(true);
 
     try {
-      const { token ,refreshToken, email:userEmail,username} = await loginApi(email, password);
+      const { token ,refreshToken,username} = await loginApi(email, password);
       login(token,refreshToken,username);
-      router.push("/dashboard");
+      toast.success('Logged in Successfully!')
+      router.push("/");
     } catch (err: any) {
-      setError(err.response?.data?.error || "Something went wrong!");
+       toast.error(err.response?.data?.error || "Something went wrong!");
     } finally {
       setIsLoading(false);
     }

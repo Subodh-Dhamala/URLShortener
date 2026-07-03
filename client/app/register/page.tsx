@@ -1,4 +1,5 @@
 "use client";
+import toast from "react-hot-toast";
 
 import { useState } from "react";
 import { useAuth } from "@/context/AuthContext";
@@ -27,9 +28,10 @@ export default function RegisterPage() {
         username: userName,
       } = await registerApi(email,username, password);
       login(token, userEmail, userName);
+      toast.success('Registered Successfully!')
       router.push("/");
     } catch (err: any) {
-      setError(err.response?.data?.error || "Something went wrong!");
+       toast.error(err.response?.data?.error || "Something went wrong!");
     } finally {
       setLoading(false);
     }

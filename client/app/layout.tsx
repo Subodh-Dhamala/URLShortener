@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import NextTopLoader from "nextjs-toploader";
+import { Toaster } from "react-hot-toast";
 import { Geist } from "next/font/google";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
@@ -30,6 +31,10 @@ export default function RootLayout({
           <main className="flex-1 pt-16">{children}</main>
         </AuthProvider>
         <Footer />
+        <Toaster
+        position="top-center"
+        reverseOrder={false}
+        />
       </body>
     </html>
   );
