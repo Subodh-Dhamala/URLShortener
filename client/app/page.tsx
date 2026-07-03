@@ -7,6 +7,7 @@ import { shortenUrl, ShortenResponse } from "@/lib/api";
 import { QRCodeCanvas } from "qrcode.react";
 import { useAuth } from "@/context/AuthContext";
 import { FiCopy, FiDownload, FiBarChart2 } from "react-icons/fi";
+import UsernameSkeleton from "@/components/UsernameSkeleton";
 
 export default function Home() {
   const [url, setUrl] = useState("");
@@ -19,7 +20,7 @@ export default function Home() {
   const [customizeLink, setCustomizeLink] = useState(false);
 
   const qrRef = useRef<HTMLCanvasElement | null>(null);
-  const { isLoggedIn, username } = useAuth();
+  const { isLoggedIn, username, isAuthLoading } = useAuth();
 
   const handleShorten = async () => {
     if (isLoading) return;
@@ -37,9 +38,9 @@ export default function Home() {
     setIsLoading(true);
 
     try {
-    const data = await shortenUrl(url, customCode, expiresAt);
-    setResult(data);
-    toast.success("Link created successfully!");
+      const data = await shortenUrl(url, customCode, expiresAt);
+      setResult(data);
+      toast.success("Link created successfully!");
     } catch (error: any) {
       setError(error.message);
     } finally {
@@ -53,7 +54,7 @@ export default function Home() {
     try {
       await navigator.clipboard.writeText(result.shortUrl);
       setCopied(true);
-      toast.success('Link copied to clipboard!')
+      toast.success("Link copied to clipboard!");
       setTimeout(() => setCopied(false), 2000);
     } catch {
       setError("Failed to copy URL");
@@ -70,24 +71,27 @@ export default function Home() {
     a.href = imageUrl;
     a.download = `qr-${result?.shortCode}.png`;
     a.click();
-    toast.success('QR Code Downloaded!')
-
+    toast.success("QR Code Downloaded!");
   };
 
   return (
     <div className="min-h-screen w-full bg-[#f6fafe]">
       <div className="mx-auto flex w-full max-w-md md:max-w-2xl lg:max-w-3xl flex-col gap-6 px-4 pt-8 pb-10">
         <div className="flex flex-col items-center text-center">
-          <h1 className="text-3xl font-bold">
-            Hello{" "}
-            <span className="text-blue-600">
-              {isLoggedIn ? username : "Guest User"}!
-            </span>
-          </h1>
+          {isAuthLoading ? (
+            <UsernameSkeleton />
+          ) : (
+            <h1 className="text-3xl font-bold">
+              Hello{" "}
+              <span className="text-blue-600">
+                {isLoggedIn ? username : "Guest User"}
+              </span>
+              !
+            </h1>
+          )}
 
-          <p className="mt-2 text-gray-600 text-lg">Let's Shorten Your Links</p>
+          <p className="mt-2 text-lg text-gray-600">Let's Shorten Your Links</p>
         </div>
-
         <div className="rounded-xl bg-white p-6 shadow-lg border border-gray-200">
           <div className="flex flex-col gap-4">
             <input

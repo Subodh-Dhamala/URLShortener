@@ -5,7 +5,7 @@ export const loginSchema = z.object({
   password: z
     .string()
     .min(1, "Password is required")
-    .min(8, "Password must be at least 8 characters"),
+    .min(6, "Password must be at least 6 characters"),
 });
 
 export type LoginForm = z.infer<typeof loginSchema>;
@@ -20,7 +20,7 @@ export const registerSchema = z.object({
 
   password: z
     .string()
-    .min(8, "Password must be at least 8 characters"),
+    .min(6, "Password must be at least 6 characters"),
 });
 
 export type RegisterForm = z.infer<typeof registerSchema>;

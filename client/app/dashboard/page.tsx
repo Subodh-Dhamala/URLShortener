@@ -4,6 +4,8 @@ import { useEffect, useState } from "react";
 import { useAuth } from "@/context/AuthContext";
 import { getMyLinks, StatsResponse } from "@/lib/api";
 import { useRouter } from "next/navigation";
+import  DashboardSkeleton from "@/components/DashboardSkeleton";
+
 import Link from "next/link";
 
 export default function DashboardPage() {
@@ -31,11 +33,7 @@ export default function DashboardPage() {
   }, [isLoggedIn, isAuthLoading,router]);
 
   if (linksLoading || isAuthLoading) {
-    return (
-      <div className="flex min-h-[60vh] items-center justify-center">
-        <p className="text-lg font-semibold">Loading...</p>
-      </div>
-    );
+    return <DashboardSkeleton />;
   }
 
   if (links.length === 0) {
