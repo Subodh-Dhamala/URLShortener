@@ -25,12 +25,10 @@ api.interceptors.response.use(
     const status = error.response?.status;
     const message = error.response?.data?.error || "Something went wrong";
 
+    //AuthProvider handles expired tokens
     if (status === 401) {
       if (typeof window !== "undefined") {
-        localStorage.removeItem("token");
-        localStorage.removeItem("email");
-        localStorage.removeItem("username");
-        window.location.href = "/";
+        return Promise.reject(error);
       }
     }
 
@@ -46,6 +44,13 @@ api.interceptors.response.use(
 export interface ShortenResponse {
   shortCode: string;
   shortUrl: string;
+}
+
+export interface AuthResponse {
+  token: string;
+  refreshToken: string;
+  username: string;
+  email: string;
 }
 
 export interface StatsResponse {
@@ -78,30 +83,30 @@ export async function getStats(code: string): Promise<StatsResponse> {
 
 export async function login(
   email: string,
-  password: string,
-): Promise<{ token: string; email: string; username: string }> {
-  const res = await api.post<{
-    token: string;
-    email: string;
-    username: string;
-  }>("/auth/login", { email, password });
+  password: string
+): Promise<AuthResponse> {
+  const res = await api.post<AuthResponse>("/auth/login", {
+    email,
+    password,
+  });
 
   return res.data;
 }
 
 export async function register(
   email: string,
-  username:string,
+  username: string,
   password: string
-): Promise<{ token: string; email: string; username: string }> {
-  const res = await api.post<{
-    token: string;
-    email: string;
-    username: string;
-  }>("/auth/register", { email,username, password });
+): Promise<AuthResponse> {
+  const res = await api.post<AuthResponse>("/auth/register", {
+    email,
+    username,
+    password,
+  });
 
   return res.data;
 }
+
 
 export async function getMyLinks(): Promise<StatsResponse[]> {
   const res = await api.get<StatsResponse[]>("/urls/my-links");

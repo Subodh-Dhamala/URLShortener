@@ -21,8 +21,8 @@ export default function LoginPage() {
     setIsLoading(true);
 
     try {
-      const { token , email:userEmail,username} = await loginApi(email, password);
-      login(token, userEmail, username);
+      const { token ,refreshToken, email:userEmail,username} = await loginApi(email, password);
+      login(token,refreshToken,username);
       router.push("/dashboard");
     } catch (err: any) {
       setError(err.response?.data?.error || "Something went wrong!");

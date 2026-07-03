@@ -1,84 +1,132 @@
-'use client';
-
-import {createContext, useContext, useEffect, useState} from 'react';
+"use client";
+import { useContext, createContext, useEffect, useState } from "react";
+import { api } from "@/lib/api";
 
 interface AuthContextType {
   token: string | null;
-  email: string | null;
-  login: (token: string, email: string, username:string) => void;
-  logout: ()=> void;
-  username:string |null;
+  username: string | null;
   isLoggedIn: boolean;
   isAuthLoading: boolean;
+  login: (
+    token: string,
+    refreshToken: string,
+    username: string,
+  ) => void;
+  logout: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
-export function AuthProvider({children}: {children: React.ReactNode}){
-  const [token,setToken] = useState<string|null>(null);
-  const [email,setEmail] = useState<string|null>(null);
-  const [username,setUsername] = useState<string|null>(null);
-  const [isAuthLoading,setAuthLoading] = useState(true);
+export function AuthProvider({ children }: { children: React.ReactNode }) {
+  const [token, setToken] = useState<string | null>(null);
+  const [username, setUsername] = useState<string | null>(null);
+  const [isAuthLoading, setAuthLoading] = useState(true);
 
-  useEffect(()=>{
-    const token = localStorage.getItem('token');
-    const email = localStorage.getItem('email');
-    const username = localStorage.getItem('username');
+  const clearAuth = () => {
+    localStorage.removeItem("token");
+    localStorage.removeItem("refreshToken");
+   
+    setToken(null);
+    setUsername(null);
+  };
 
-    if(token) setToken(token);
-    if(email) setEmail(email);
-    if(username) setUsername(username);
+  useEffect(() => {
+    const storedToken = localStorage.getItem("token");
+    const storedRefreshToken = localStorage.getItem("refreshToken");
 
-    setAuthLoading(false);
+    if (!storedToken) {
+      setAuthLoading(false);
+      return;
+    }
 
-  },[]);
+    //validate the token
+    api
+      .get("/auth/me")
+      .then((res) => {
+        setToken(storedToken);
+        setUsername(res.data.username);
+      })
+      .catch(async () => {
+        //access token expired
+        if (!storedRefreshToken) {
+          clearAuth();
+          return;
+        }
 
-  const login = (token:string, email: string, username:string)=>{
-    localStorage.setItem('token',token);
-    localStorage.setItem('email',email);
-    localStorage.setItem('username',username);
+        //get a new access token
+        try {
+          const res = await api.post("/auth/refresh", {
+            refreshToken: storedRefreshToken,
+          });
+
+          const newToken = res.data.accessToken;
+          const newRefreshToken = res.data.refreshToken;
+
+          localStorage.setItem("token", newToken);
+          localStorage.setItem("refreshToken", newRefreshToken);
+
+          setToken(newToken);
+
+          //validate the new access token and set values
+         const me = await api.get("/auth/me");
+
+          setUsername(me.data.username);
+        } catch {
+          clearAuth();
+        }
+      })
+      .finally(() => {
+        setAuthLoading(false);
+      });
+  }, []);
+
+  const login = (
+    token: string,
+    refreshToken: string,
+    username: string,
+  ) => {
+    localStorage.setItem("token", token);
+    localStorage.setItem("refreshToken", refreshToken);
+   
     setToken(token);
-    setEmail(email);
     setUsername(username);
   };
 
-  const logout = ()=>{
-    localStorage.removeItem('token');
-    localStorage.removeItem('email');
-    localStorage.removeItem('username')
-    setToken(null);
-    setEmail(null);
-    setUsername(null);
-  }
+  const logout = async () => {
+    const refreshToken = localStorage.getItem("refreshToken");
+    try {
+      if (refreshToken) {
+        await api.post("/auth/logout", { refreshToken });
+      }
+    } catch {
+      //ignore backend errors
+    }
 
-  return(
+    clearAuth();
+  };
 
-    <AuthContext.Provider value = {{
-      token,
-      email, 
-      login,
-      logout,
-      username,
-      isLoggedIn: !!token,
-      isAuthLoading,
-    }}
+  return (
+    <AuthContext.Provider
+      value={{
+        token,
+        username,
+        isLoggedIn: !!token,
+        isAuthLoading,
+        login,
+        logout,
+      }}
     >
       {children}
-
     </AuthContext.Provider>
-
   );
-
 }
 
-
-export function useAuth(){
+export function useAuth() {
   const context = useContext(AuthContext);
 
-  if(!context){
-    throw new Error('useAUth must be inside AuthProvider');
+  if (!context) {
+    throw new Error("useAuth must be inside the authProvider");
   }
 
   return context;
-
 }
