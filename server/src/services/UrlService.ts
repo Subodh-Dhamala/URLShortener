@@ -2,7 +2,6 @@ import { AppDataSource } from "../lib/database";
 import { redis } from "../lib/redis";
 import { Url } from "../entities/Url";
 import { generateShortCode } from "../lib/shortcode";
-import { LessThan, MoreThan } from "typeorm";
 
 export class UrlService {
   private repo = AppDataSource.getRepository(Url);
@@ -20,44 +19,55 @@ export class UrlService {
       throw new Error("Invalid URL");
     }
 
+    if (expiresAt && expiresAt.getTime() < Date.now()) {
+      throw new Error("Expiry must be in future");
+    }
+
     let shortCode: string;
 
     if (customCode) {
-     if (!/^[A-Za-z0-9-]{3,20}$/.test(customCode)) {
-      throw new Error("Custom code must be 3–20 characters (letters, numbers, hyphens)");
-}
+      if (!/^[A-Za-z0-9-]{3,20}$/.test(customCode)) {
+        throw new Error(
+          "Custom code must be 3–20 characters (letters, numbers, hyphens)",
+        );
+      }
 
       const existing = await this.repo.findOne({
         where: { shortCode: customCode },
       });
 
       if (existing) {
+        const isActive =
+          !existing.expiresAt || existing.expiresAt > new Date();
 
-        if(existing.expiresAt && new Date(existing.expiresAt) > new Date()) {
-          throw new Error("This code already exists, try a new one!");
-          }
-          else if(!existing.expiresAt){
-            throw new Error("This code already exists, try a new one!");
-          }
+        if (isActive) {
+          throw new Error("Custom code already taken!");
+        }
       }
-
-
-
 
       shortCode = customCode;
     } else {
       shortCode = await generateShortCode();
     }
 
-    const url = this.repo.create({ shortCode, originalUrl, userId, expiresAt });
+    const url = this.repo.create({
+      shortCode,
+      originalUrl,
+      userId,
+      expiresAt,
+    });
+
     await this.repo.save(url);
 
     const ttl = expiresAt
-      ? Math.floor((expiresAt.getTime() - Date.now()) / 1000)
+      ? Math.max(
+          0,
+          Math.floor((expiresAt.getTime() - Date.now()) / 1000),
+        )
       : 3600;
 
     //cache immediately
-       if (ttl > 0) {
+    if (ttl > 0) {
       await redis.set(`url:${shortCode}`, originalUrl, { ex: ttl });
     }
 
@@ -76,14 +86,18 @@ export class UrlService {
     const url = await this.repo.findOne({
       where: { shortCode },
     });
+
     if (!url) throw new Error("Url not found!");
 
     if (url.expiresAt && url.expiresAt < new Date()) {
-      throw new Error("Link has been expired!");
+      throw new Error("Link has expired");
     }
 
     const ttl = url.expiresAt
-      ? Math.floor(url.expiresAt.getDate() - Date.now() / 1000)
+      ? Math.max(
+          0,
+          Math.floor((url.expiresAt.getTime() - Date.now()) / 1000),
+        )
       : 3600;
 
     if (ttl > 0) {
