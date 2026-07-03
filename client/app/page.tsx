@@ -1,5 +1,6 @@
 "use client";
 
+import toast from "react-hot-toast";
 import { useState, useRef } from "react";
 import Link from "next/link";
 import { shortenUrl, ShortenResponse } from "@/lib/api";
@@ -36,8 +37,9 @@ export default function Home() {
     setIsLoading(true);
 
     try {
-      const data = await shortenUrl(url, customCode, expiresAt);
-      setResult(data);
+    const data = await shortenUrl(url, customCode, expiresAt);
+    setResult(data);
+    toast.success("Link created successfully!");
     } catch (error: any) {
       setError(error.message);
     } finally {
@@ -51,6 +53,7 @@ export default function Home() {
     try {
       await navigator.clipboard.writeText(result.shortUrl);
       setCopied(true);
+      toast.success('Link copied to clipboard!')
       setTimeout(() => setCopied(false), 2000);
     } catch {
       setError("Failed to copy URL");
@@ -67,6 +70,8 @@ export default function Home() {
     a.href = imageUrl;
     a.download = `qr-${result?.shortCode}.png`;
     a.click();
+    toast.success('QR Code Downloaded!')
+
   };
 
   return (
