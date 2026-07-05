@@ -3,7 +3,7 @@
 import toast from "react-hot-toast";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import {registerSchema,type RegisterForm,} from "@/schemas/auth";
+import { registerSchema, type RegisterForm } from "@/schemas/auth";
 import { useAuth } from "@/context/AuthContext";
 import { register as registerApi } from "@/lib/api";
 import { useRouter } from "next/navigation";
@@ -27,17 +27,13 @@ export default function RegisterPage() {
         token,
         email: userEmail,
         username: userName,
-      } = await registerApi(
-        data.email,
-        data.username,
-        data.password
-      );
+      } = await registerApi(data.email, data.username, data.password);
 
       login(token, userEmail, userName);
       toast.success("Registered Successfully!");
       router.push("/");
     } catch (err: any) {
-      toast.error(err.response?.data?.error || "Something went wrong!");
+      toast.error(err.message || "Something went wrong!");
     }
   };
 
@@ -66,7 +62,7 @@ export default function RegisterPage() {
             )}
           </div>
 
-                    <div>
+          <div>
             <input
               type="email"
               placeholder="Enter your email"

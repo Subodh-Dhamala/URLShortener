@@ -29,7 +29,7 @@ export default function LoginPage() {
       toast.success('Logged in Successfully!')
       router.push("/");
     } catch (err: any) {
-       toast.error(err.response?.data?.error || "Something went wrong!");
+       toast.error(err.message || "Something went wrong!");
     }
   };
   
