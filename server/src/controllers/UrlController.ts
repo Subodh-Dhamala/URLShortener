@@ -51,9 +51,9 @@ export class UrlController extends Controller {
       const userId = user?.userId ?? null;
       const username = user?.username ?? null;
 
-      console.log("user from request:", user);
-      console.log("userId:", userId);
-      console.log("user name: ", username);
+      // console.log("user from request:", user);
+      // console.log("userId:", userId);
+      // console.log("user name: ", username);
 
       const { shortCode } = await urlService.shorten(
         body.originalUrl,

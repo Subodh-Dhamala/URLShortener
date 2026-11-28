@@ -2,7 +2,8 @@
 /* eslint-disable */
 // WARNING: This file was auto-generated with tsoa. Please do not modify it. Re-run tsoa to re-generate this file: https://github.com/lukeautry/tsoa
 import type { TsoaRoute } from '@tsoa/runtime';
-import {  fetchMiddlewares, ExpressTemplateService } from '@tsoa/runtime';
+import { fetchMiddlewares, failureToReport, isAnonymousFallback } from '@tsoa/runtime';
+import { ExpressTemplateService } from '@tsoa/runtime/express';
 // WARNING: This file was auto-generated with tsoa. Please do not modify it. Re-run tsoa to re-generate this file: https://github.com/lukeautry/tsoa
 import { UrlController } from './../controllers/UrlController';
 // WARNING: This file was auto-generated with tsoa. Please do not modify it. Re-run tsoa to re-generate this file: https://github.com/lukeautry/tsoa
@@ -111,7 +112,7 @@ export function RegisterRoutes(app: Router) {
 
             let validatedArgs: any[] = [];
             try {
-                validatedArgs = templateService.getValidatedArgs({ args: argsUrlController_shorten, request, response });
+                validatedArgs = templateService.getValidatedArgs({ args: argsUrlController_shorten, request, response, next });
 
                 const controller = new UrlController();
 
@@ -130,8 +131,6 @@ export function RegisterRoutes(app: Router) {
         // WARNING: This file was auto-generated with tsoa. Please do not modify it. Re-run tsoa to re-generate this file: https://github.com/lukeautry/tsoa
         const argsUrlController_redirect: Record<string, TsoaRoute.ParameterSchema> = {
                 shortCode: {"in":"path","name":"shortCode","required":true,"dataType":"string"},
-                notFoundResponse: {"in":"res","name":"404","required":true,"dataType":"nestedObjectLiteral","nestedProperties":{"error":{"dataType":"string","required":true}}},
-                expiredResponse: {"in":"res","name":"410","required":true,"dataType":"nestedObjectLiteral","nestedProperties":{"error":{"dataType":"string","required":true}}},
         };
         app.get('/:shortCode',
             ...(fetchMiddlewares<RequestHandler>(UrlController)),
@@ -143,7 +142,7 @@ export function RegisterRoutes(app: Router) {
 
             let validatedArgs: any[] = [];
             try {
-                validatedArgs = templateService.getValidatedArgs({ args: argsUrlController_redirect, request, response });
+                validatedArgs = templateService.getValidatedArgs({ args: argsUrlController_redirect, request, response, next });
 
                 const controller = new UrlController();
 
@@ -174,7 +173,7 @@ export function RegisterRoutes(app: Router) {
 
             let validatedArgs: any[] = [];
             try {
-                validatedArgs = templateService.getValidatedArgs({ args: argsUrlController_stats, request, response });
+                validatedArgs = templateService.getValidatedArgs({ args: argsUrlController_stats, request, response, next });
 
                 const controller = new UrlController();
 
@@ -206,7 +205,7 @@ export function RegisterRoutes(app: Router) {
 
             let validatedArgs: any[] = [];
             try {
-                validatedArgs = templateService.getValidatedArgs({ args: argsUrlController_myLinks, request, response });
+                validatedArgs = templateService.getValidatedArgs({ args: argsUrlController_myLinks, request, response, next });
 
                 const controller = new UrlController();
 
@@ -237,7 +236,7 @@ export function RegisterRoutes(app: Router) {
 
             let validatedArgs: any[] = [];
             try {
-                validatedArgs = templateService.getValidatedArgs({ args: argsAuthController_me, request, response });
+                validatedArgs = templateService.getValidatedArgs({ args: argsAuthController_me, request, response, next });
 
                 const controller = new AuthController();
 
@@ -268,7 +267,7 @@ export function RegisterRoutes(app: Router) {
 
             let validatedArgs: any[] = [];
             try {
-                validatedArgs = templateService.getValidatedArgs({ args: argsAuthController_refresh, request, response });
+                validatedArgs = templateService.getValidatedArgs({ args: argsAuthController_refresh, request, response, next });
 
                 const controller = new AuthController();
 
@@ -299,7 +298,7 @@ export function RegisterRoutes(app: Router) {
 
             let validatedArgs: any[] = [];
             try {
-                validatedArgs = templateService.getValidatedArgs({ args: argsAuthController_logout, request, response });
+                validatedArgs = templateService.getValidatedArgs({ args: argsAuthController_logout, request, response, next });
 
                 const controller = new AuthController();
 
@@ -330,7 +329,7 @@ export function RegisterRoutes(app: Router) {
 
             let validatedArgs: any[] = [];
             try {
-                validatedArgs = templateService.getValidatedArgs({ args: argsAuthController_register, request, response });
+                validatedArgs = templateService.getValidatedArgs({ args: argsAuthController_register, request, response, next });
 
                 const controller = new AuthController();
 
@@ -361,7 +360,7 @@ export function RegisterRoutes(app: Router) {
 
             let validatedArgs: any[] = [];
             try {
-                validatedArgs = templateService.getValidatedArgs({ args: argsAuthController_login, request, response });
+                validatedArgs = templateService.getValidatedArgs({ args: argsAuthController_login, request, response, next });
 
                 const controller = new AuthController();
 
@@ -399,6 +398,7 @@ export function RegisterRoutes(app: Router) {
             };
 
             const secMethodOrPromises: Promise<any>[] = [];
+            const attempts: Promise<any>[] = [];
             for (const secMethod of security) {
                 if (Object.keys(secMethod).length > 1) {
                     const secMethodAndPromises: Promise<any>[] = [];
@@ -412,14 +412,14 @@ export function RegisterRoutes(app: Router) {
 
                     // WARNING: This file was auto-generated with tsoa. Please do not modify it. Re-run tsoa to re-generate this file: https://github.com/lukeautry/tsoa
 
+                    attempts.push(...secMethodAndPromises);
                     secMethodOrPromises.push(Promise.all(secMethodAndPromises)
                         .then(users => { return users[0]; }));
                 } else {
                     for (const name in secMethod) {
-                        secMethodOrPromises.push(
-                            expressAuthenticationRecasted(request, name, secMethod[name], response)
-                                .catch(pushAndRethrow)
-                        );
+                        const attempt = expressAuthenticationRecasted(request, name, secMethod[name], response).catch(pushAndRethrow);
+                        attempts.push(attempt);
+                        secMethodOrPromises.push(attempt);
                     }
                 }
             }
@@ -437,14 +437,21 @@ export function RegisterRoutes(app: Router) {
                 next();
             }
             catch(err) {
-                // Show most recent error as response
-                const error = failedAttempts.pop();
-                error.status = error.status || 401;
+                // An empty security entry (`@Security({})`) allows requests without credentials
+                const fallback = isAnonymousFallback(security, attempts);
+                const anonymous = fallback !== false && (await fallback);
 
                 // Response was sent in middleware, abort
                 if (response.writableEnded) {
                     return;
                 }
+
+                if (anonymous) {
+                    return next();
+                }
+
+                const error = failureToReport(security, failedAttempts);
+                error.status = error.status || 401;
                 next(error);
             }
 

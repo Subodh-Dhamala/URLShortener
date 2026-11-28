@@ -1,11 +1,23 @@
 import axios from "axios";
 
+const apiBaseUrl =
+  process.env.NEXT_PUBLIC_API_URL?.trim() ||
+  (process.env.NODE_ENV === "development"
+    ? "http://localhost:4500"
+    : undefined);
+
 export const api = axios.create({
-  baseURL: process.env.NEXT_PUBLIC_API_URL,
+  baseURL: apiBaseUrl,
 });
 
 //attach jwt if it exists
 api.interceptors.request.use((config) => {
+  if (!apiBaseUrl) {
+    return Promise.reject(
+      new Error("NEXT_PUBLIC_API_URL must be configured for this environment."),
+    );
+  }
+
   if (typeof window !== "undefined") {
     //run on client only
     const token = localStorage.getItem("token");
@@ -32,7 +44,24 @@ api.interceptors.response.use(
       }
     }
 
-    if (status === 404) return Promise.reject(new Error("Link not found!"));
+    if (status === 404) {
+      if (error.config?.url?.endsWith("/stats")) {
+        return Promise.reject(new Error("Link not found!"));
+      }
+
+      if (
+        error.config?.method?.toLowerCase() === "post" &&
+        error.config.url?.endsWith("/shorten")
+      ) {
+        return Promise.reject(
+          new Error(
+            "The shorten API endpoint was not found. Check that the backend is running and NEXT_PUBLIC_API_URL points to it.",
+          ),
+        );
+      }
+
+      return Promise.reject(new Error(message));
+    }
     if (status === 410) return Promise.reject(new Error("Link has expired"));
     if (status === 500)
       return Promise.reject(new Error("Server error, please try again later!"));
