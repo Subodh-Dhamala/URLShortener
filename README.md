@@ -2,7 +2,7 @@
 
 A full-stack URL shortener built with Next.js, Express, TSOA, TypeORM, PostgreSQL, and Upstash Redis. Visitors can create short links without an account; registered users can save links to their accounts and manage them from a dashboard.
 
-## Interview overview
+##Overview
 
 > This project separates the user interface, HTTP/API layer, business logic, and persistence. The Next.js client calls an Express API generated from TSOA controller definitions. The backend validates and stores links in PostgreSQL through TypeORM, and uses Redis to speed up redirects. Authentication is optional for link creation and required for account-specific features.
 
