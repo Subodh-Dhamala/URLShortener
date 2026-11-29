@@ -135,7 +135,7 @@ pnpm run dev
 
 In development, the API client defaults to `http://localhost:4500` if `NEXT_PUBLIC_API_URL` is unset. If pnpm blocks a dependency's install script, review its approval prompt and approve only dependencies you trust.
 
-## Interview discussion: trade-offs and next steps
+## Trade-offs and next steps
 
 - **Cache availability:** Redis calls are currently awaited in the shorten and redirect flows. A Redis network failure can make a request fail even when PostgreSQL has the link, and a failed cache write can happen after the database save. A production hardening step is to treat cache operations as best-effort, log failures, and fall back to PostgreSQL.
 - **Click-count writes:** Each redirect increments the database counter. This is straightforward and accurate for a small app, but can become a write bottleneck; a queue or batched counter could reduce database load at higher traffic.
